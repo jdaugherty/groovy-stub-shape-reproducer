@@ -1,0 +1,28 @@
+// Compiles the sources of src/main/groovy four ways:
+//   main                joint compilation (src/joint holds a Java source), against the classes of src/precompiled
+//                       compiled beforehand
+//   together            joint compilation, in one compilation unit with the sources of src/precompiled
+//   groovyOnly          Groovy alone, against the classes of src/precompiled compiled beforehand
+//   groovyOnlyTogether  Groovy alone, in one compilation unit with the sources of src/precompiled
+sourceSets {
+    precompiled
+    main {
+        groovy.srcDirs = ['src/main/groovy', 'src/joint']
+    }
+    together {
+        groovy.srcDirs = ['src/precompiled/groovy', 'src/main/groovy', 'src/joint']
+    }
+    groovyOnly {
+        groovy.srcDirs = ['src/main/groovy']
+    }
+    groovyOnlyTogether {
+        groovy.srcDirs = ['src/precompiled/groovy', 'src/main/groovy']
+    }
+}
+
+dependencies {
+    implementation sourceSets.precompiled.output
+    groovyOnlyImplementation sourceSets.precompiled.output
+}
+
+ext.classesOf = { String sourceSet -> file("build/classes/groovy/${sourceSet}") }

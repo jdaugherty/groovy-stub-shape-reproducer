@@ -1,0 +1,41 @@
+// The Groovy version under test: -PgroovyVersion=6.0.1 (default), 6.0.0, 4.0.33, or a SNAPSHOT installed in mavenLocal
+String groovyVersion = providers.gradleProperty('groovyVersion').getOrElse('6.0.1')
+
+subprojects {
+    apply plugin: 'groovy'
+
+    repositories {
+        mavenCentral()
+        mavenLocal()
+    }
+
+    sourceSets.configureEach { SourceSet sourceSet ->
+        dependencies.add(sourceSet.implementationConfigurationName, "org.apache.groovy:groovy:${groovyVersion}")
+    }
+
+    // Joint compilation keeps its stubs in build/stubs/<source set>. compile<SourceSet>Stubs compiles them with javac into
+    // build/stub-classes/<source set>, so that a stub and the class groovyc writes can be compared as class files.
+    tasks.withType(GroovyCompile).configureEach { GroovyCompile task ->
+        File stubDir = layout.buildDirectory.dir("stubs/${task.name}").get().asFile
+        task.groovyOptions.keepStubs = true
+        task.groovyOptions.stubDir = stubDir
+        task.doFirst { stubDir.deleteDir() }
+    }
+    sourceSets.configureEach { SourceSet sourceSet ->
+        String groovyTaskName = sourceSet.getCompileTaskName('groovy')
+        tasks.register(sourceSet.getTaskName('compile', 'stubs'), JavaCompile) {
+            dependsOn groovyTaskName
+            source = fileTree(layout.buildDirectory.dir("stubs/${groovyTaskName}"))
+            classpath = sourceSet.compileClasspath
+            destinationDirectory = layout.buildDirectory.dir("stub-classes/${sourceSet.name}")
+            options.compilerArgs << '-proc:none'
+        }
+    }
+
+    tasks.register('printGroovyVersion') {
+        def jars = configurations.compileClasspath
+        doLast {
+            println "${project.name}: compiled with ${jars.files.findAll { it.name.startsWith('groovy-') }*.name}"
+        }
+    }
+}

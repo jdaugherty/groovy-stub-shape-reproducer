@@ -1,0 +1,22 @@
+// Issue 7: a subclass of a Groovy class compiled beforehand, compiled in a joint compilation, declares the fields
+// (the private metaClass field included) it declares when it is compiled with its superclass.
+apply from: rootProject.file('gradle/precompiled.gradle')
+
+tasks.register('verifyIssue7') {
+    dependsOn 'compileGroovy', 'compileTogetherGroovy', 'compileGroovyOnlyGroovy', 'compileGroovyOnlyTogetherGroovy'
+    Map<String, File> variants = [
+        'joint, superclass precompiled'       : classesOf('main'),
+        'joint, superclass in the unit'       : classesOf('together'),
+        'Groovy alone, superclass precompiled': classesOf('groovyOnly'),
+        'Groovy alone, superclass in the unit': classesOf('groovyOnlyTogether'),
+    ]
+    doLast {
+        Map<String, Set<String>> fields = variants.collectEntries { name, dir -> [name, ClassFiles.fields(dir, 'Child')] }
+        fields.each { name, names -> println "Child, ${name}: fields ${names}" }
+        Set<String> precompiled = fields['joint, superclass precompiled']
+        Set<String> together = fields['joint, superclass in the unit']
+        ClassFiles.verify('Issue 7', 'the same fields with the superclass precompiled as with the superclass in the unit (joint compilation)',
+            precompiled == together ? [] : ["Child lacks ${together - precompiled} and has ${precompiled - together}".toString()])
+    }
+}
+tasks.named('check') { dependsOn 'verifyIssue7' }

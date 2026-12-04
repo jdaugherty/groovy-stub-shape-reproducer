@@ -1,0 +1,24 @@
+// Issue 1: every method of a class with @EqualsAndHashCode or @Canonical is declared in its stub.
+sourceSets {
+    // Not part of check: compiles Caller.java, which calls Widget.canEqual, against the stub of Widget
+    callsCanEqual {
+        groovy.srcDirs = ['src/main/groovy', 'src/callsCanEqual/groovy']
+    }
+}
+
+tasks.register('verifyIssue1') {
+    dependsOn 'compileGroovy', 'compileStubs'
+    File classes = file('build/classes/groovy/main')
+    File stubClasses = file('build/stub-classes/main')
+    doLast {
+        List<String> problems = []
+        ['Widget', 'Point'].each { String name ->
+            Set<String> missing = ClassFiles.methods(classes, name) - ClassFiles.methods(stubClasses, name)
+            if (missing) {
+                problems << "the stub of ${name} does not declare ${missing}".toString()
+            }
+        }
+        ClassFiles.verify('Issue 1', 'the stub to declare every method of the class', problems)
+    }
+}
+tasks.named('check') { dependsOn 'verifyIssue1' }

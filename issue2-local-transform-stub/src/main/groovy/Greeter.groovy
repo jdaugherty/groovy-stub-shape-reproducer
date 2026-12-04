@@ -1,0 +1,3 @@
+@transform.AddHello
+class Greeter {
+}

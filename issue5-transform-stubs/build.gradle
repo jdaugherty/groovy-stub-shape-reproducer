@@ -1,0 +1,25 @@
+// Issue 5: the stub declares the methods and constructors that @TupleConstructor, @ToString, @Delegate and @Builder
+// add (verifyIssue5), and the constructors of an enum (verifyIssue5Enum), as the class does.
+File classes = file('build/classes/groovy/main')
+File stubClasses = file('build/stub-classes/main')
+
+tasks.register('verifyIssue5') {
+    dependsOn 'compileGroovy', 'compileStubs'
+    doLast {
+        List<String> problems = []
+        ['Person', 'Label', 'Wrapper', 'Config'].each { String name ->
+            problems.addAll(ClassFiles.methodDifferences(classes, stubClasses, name))
+        }
+        ClassFiles.verify('Issue 5', 'the stub to declare the methods and constructors of the class', problems)
+    }
+}
+
+tasks.register('verifyIssue5Enum') {
+    dependsOn 'compileGroovy', 'compileStubs'
+    doLast {
+        ClassFiles.verify('Issue 5 (enum)', 'the stub to declare the constructors of the enum',
+            ClassFiles.methodDifferences(classes, stubClasses, 'Color'))
+    }
+}
+
+tasks.named('check') { dependsOn 'verifyIssue5', 'verifyIssue5Enum' }

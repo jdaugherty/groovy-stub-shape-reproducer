@@ -1,0 +1,9 @@
+rootProject.name = 'groovy-stub-reproducer'
+
+include 'transform'
+include 'issue1-equals-stub'
+include 'issue2-local-transform-stub'
+include 'issue3-subclass-stub'
+include 'issue5-transform-stubs'
+include 'issue6-trait-implementer'
+include 'issue7-subclass-metaclass-field'

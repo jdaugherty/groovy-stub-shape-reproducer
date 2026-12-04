@@ -1,0 +1,26 @@
+// Issue 3: the stub of a subclass of a Groovy class declares the same methods, getMetaClass() and setMetaClass()
+// included, whether the superclass is compiled beforehand or in the same compilation unit.
+apply from: rootProject.file('gradle/precompiled.gradle')
+
+tasks.register('verifyIssue3') {
+    dependsOn 'compileStubs', 'compileTogetherStubs', 'compileGroovy'
+    File precompiled = file('build/stub-classes/main')
+    File together = file('build/stub-classes/together')
+    File classes = file('build/classes/groovy/main')
+    doLast {
+        List<String> problems = []
+        ['Child', 'CanonicalChild'].each { String name ->
+            Set<String> stub = ClassFiles.methods(precompiled, name)
+            Set<String> stubTogether = ClassFiles.methods(together, name)
+            println "${name}: class ${ClassFiles.methods(classes, name)}"
+            println "${name}: stub, superclass precompiled ${stub}"
+            println "${name}: stub, superclass in the unit ${stubTogether}"
+            if (stub != stubTogether) {
+                problems << ("the stub of ${name} compiled against the class file of its superclass lacks ${stubTogether - stub}" +
+                    " and adds ${stub - stubTogether}, compared with its stub compiled with its superclass").toString()
+            }
+        }
+        ClassFiles.verify('Issue 3', 'the same stub methods with the superclass precompiled as with the superclass in the unit', problems)
+    }
+}
+tasks.named('check') { dependsOn 'verifyIssue3' }

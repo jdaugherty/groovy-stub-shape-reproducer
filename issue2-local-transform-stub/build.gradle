@@ -1,0 +1,18 @@
+// Issue 2: a method that a local AST transformation adds is declared in the stub.
+// Only Groovy's own transformations have stubbers today, so this is expected to fail: the question is whether a
+// transformation outside Groovy can contribute to the stub.
+dependencies {
+    implementation project(':transform')
+}
+
+tasks.register('verifyIssue2') {
+    dependsOn 'compileGroovy', 'compileStubs'
+    File classes = file('build/classes/groovy/main')
+    File stubClasses = file('build/stub-classes/main')
+    doLast {
+        Set<String> missing = ClassFiles.methods(classes, 'Greeter') - ClassFiles.methods(stubClasses, 'Greeter')
+        ClassFiles.verify('Issue 2', 'the stub to declare the method the transformation adds',
+            missing ? ["the stub of Greeter does not declare ${missing}".toString()] : [])
+    }
+}
+tasks.named('check') { dependsOn 'verifyIssue2' }

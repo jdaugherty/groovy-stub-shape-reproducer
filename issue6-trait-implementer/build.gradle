@@ -1,0 +1,33 @@
+// Issue 6: a class implementing a trait compiled beforehand has the InnerClasses entries it has when it is compiled
+// with the trait. Also reports whether the constant pool differs.
+apply from: rootProject.file('gradle/precompiled.gradle')
+
+tasks.register('verifyIssue6') {
+    dependsOn 'compileGroovy', 'compileTogetherGroovy', 'compileGroovyOnlyGroovy', 'compileGroovyOnlyTogetherGroovy'
+    Map<String, File> variants = [
+        'joint, trait precompiled'       : classesOf('main'),
+        'joint, trait in the unit'       : classesOf('together'),
+        'Groovy alone, trait precompiled': classesOf('groovyOnly'),
+        'Groovy alone, trait in the unit': classesOf('groovyOnlyTogether'),
+    ]
+    doLast {
+        List<String> problems = []
+        ['Person', 'Item'].each { String name ->
+            Map<String, List<String>> inner = variants.collectEntries { variant, dir -> [variant, ClassFiles.innerClasses(dir, name)] }
+            Map<String, List<String>> pool = variants.collectEntries { variant, dir -> [variant, ClassFiles.constantPool(dir, name)] }
+            inner.each { variant, entries -> println "${name}, ${variant}: InnerClasses ${entries}" }
+            ['joint', 'Groovy alone'].each { String mode ->
+                List<String> precompiled = inner["${mode}, trait precompiled".toString()]
+                List<String> together = inner["${mode}, trait in the unit".toString()]
+                if (precompiled != together) {
+                    problems << "${mode}: ${name} compiled against the trait's class files lacks ${together - precompiled} and has ${precompiled - together}".toString()
+                }
+                List<String> a = pool["${mode}, trait precompiled".toString()]
+                List<String> b = pool["${mode}, trait in the unit".toString()]
+                println "${name}, ${mode}: constant pool ${a == b ? 'identical' : a.toSorted() == b.toSorted() ? 'same entries in a different order' : "differs, only with the trait precompiled: ${a - b}, only with the trait in the unit: ${b - a}"}"
+            }
+        }
+        ClassFiles.verify('Issue 6', 'the same InnerClasses entries with the trait precompiled as with the trait in the unit', problems)
+    }
+}
+tasks.named('check') { dependsOn 'verifyIssue6' }
